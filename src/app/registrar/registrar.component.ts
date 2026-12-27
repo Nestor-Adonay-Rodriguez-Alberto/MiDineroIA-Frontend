@@ -33,31 +33,33 @@ export interface UiMessage {
   dateLabel?: string;
 }
 
-// Converts UTC ISO string → CST (GMT-6)
-function toCst(isoString: string): Date {
-  const utc = new Date(isoString);
-  return new Date(utc.getTime() - 6 * 60 * 60 * 1000);
+const TIME_ZONE = 'America/El_Salvador';
+
+// El backend envía fechas UTC sin sufijo de zona; sin la "Z" el navegador las tomaría como hora local
+function parseUtc(isoString: string): Date {
+  const hasZone = /(Z|[+-]\d{2}:\d{2})$/i.test(isoString);
+  return new Date(hasZone ? isoString : `${isoString}Z`);
 }
 
 function formatTime(isoString: string): string {
-  const d = toCst(isoString);
-  return d.toLocaleTimeString('es-SV', { hour: 'numeric', minute: '2-digit', hour12: true });
+  return parseUtc(isoString).toLocaleTimeString('es-SV', {
+    hour: 'numeric', minute: '2-digit', hour12: true, timeZone: TIME_ZONE,
+  });
+}
+
+function formatDay(date: Date): string {
+  return date.toLocaleDateString('es-SV', {
+    day: 'numeric', month: 'numeric', year: 'numeric', timeZone: TIME_ZONE,
+  });
 }
 
 function formatDateLabel(isoString: string): string {
-  const d = toCst(isoString);
-  const today = toCst(new Date().toISOString());
-  const yesterday = toCst(new Date().toISOString());
-  yesterday.setDate(yesterday.getDate() - 1);
+  const day = formatDay(parseUtc(isoString));
+  const now = Date.now();
 
-  const sameDay = (a: Date, b: Date) =>
-    a.getFullYear() === b.getFullYear() &&
-    a.getMonth() === b.getMonth() &&
-    a.getDate() === b.getDate();
-
-  if (sameDay(d, today)) return 'Hoy';
-  if (sameDay(d, yesterday)) return 'Ayer';
-  return d.toLocaleDateString('es-SV', { day: 'numeric', month: 'numeric', year: 'numeric' });
+  if (day === formatDay(new Date(now))) return 'Hoy';
+  if (day === formatDay(new Date(now - 24 * 60 * 60 * 1000))) return 'Ayer';
+  return day;
 }
 
 const ALLOWED_TYPES = ['image/jpeg', 'image/png', 'image/webp'];
@@ -450,9 +452,9 @@ export class RegistrarComponent implements OnInit {
 
   formatDate(dateStr: string): string {
     if (!dateStr) return '';
-    const d = new Date(dateStr);
-    if (isNaN(d.getTime())) return dateStr;
-    return d.toLocaleDateString('es-SV', { day: '2-digit', month: '2-digit', year: 'numeric' });
+    // Es una fecha sin hora: convertirla con Date la correría un día por la zona horaria
+    const match = /^(\d{4})-(\d{2})-(\d{2})/.exec(dateStr);
+    return match ? `${match[3]}/${match[2]}/${match[1]}` : dateStr;
   }
 
   private scrollToBottom(behavior: 'instant' | 'smooth' = 'instant'): void {
