@@ -1,59 +1,72 @@
-# Frontend
+# MiDineroIA
 
-This project was generated using [Angular CLI](https://github.com/angular/angular-cli) version 20.3.4.
+Finanzas personales por chat. Escribes "gasté $12 en uber" o subes la foto de una factura, y la IA prepara el gasto con su monto, comercio, categoría y fecha. Tú solo confirmas.
 
-## Development server
+[![Animación del recorrido de una factura entre la app, la API, el almacenamiento, el OCR, la IA y la base de datos](docs/img/recorrido.gif)](https://nestor-adonay-rodriguez-alberto.github.io/MiDineroIA-Frontend/)
 
-To start a local development server, run:
+**[Abrir el diagrama interactivo](https://nestor-adonay-rodriguez-alberto.github.io/MiDineroIA-Frontend/)**: cinco recorridos paso a paso, con explicación fácil o detalle técnico, más los endpoints y el modelo de datos.
 
-```bash
-ng serve
-```
+## Qué puedes hacer
 
-Once the server is running, open your browser and navigate to `http://localhost:4200/`. The application will automatically reload whenever you modify any of the source files.
+- **Registrar por chat**, con lenguaje natural y expresiones salvadoreñas.
+- **Subir una factura** en JPG, PNG o WEBP, de hasta 5 MB.
+- **Revisar antes de guardar**: ningún gasto cuenta hasta que lo confirmas, y puedes editarlo.
+- **Ver tu mes** en el dashboard: saldo, ingresos, egresos y distribución de gastos.
+- **Fijar presupuestos** por categoría, desde el dashboard o desde el chat.
+- **Instalarla en el teléfono**, porque es una PWA.
 
-## Code scaffolding
+| Iniciar sesión | Dashboard | Registrar una factura |
+|---|---|---|
+| ![Pantalla de inicio de sesión](docs/img/login.png) | ![Dashboard con saldo, ingresos y egresos](docs/img/dashboard.png) | ![Chat con una factura y el gasto por confirmar](docs/img/registrar.png) |
 
-Angular CLI includes powerful code scaffolding tools. To generate a new component, run:
+*Las capturas usan datos ficticios.*
 
-```bash
-ng generate component component-name
-```
+## Cómo funciona
 
-For a complete list of available schematics (such as `components`, `directives`, or `pipes`), run:
+1. La app envía el mensaje o la foto a la API, junto con el token de la sesión.
+2. Si hay foto, la API la guarda en Azure Blob Storage y Azure Computer Vision extrae el texto.
+3. Claude recibe ese texto, nunca la foto, y devuelve los datos ordenados.
+4. La API guarda el gasto sin confirmar en SQL Server.
+5. Al confirmarlo, el gasto se suma al dashboard.
 
-```bash
-ng generate --help
-```
+## Tecnologías
 
-## Building
+| Parte | Tecnologías |
+|---|---|
+| Frontend (este repositorio) | Angular 20, TypeScript, RxJS, Angular Material, Sass, PWA |
+| [Backend](https://github.com/Nestor-Adonay-Rodriguez-Alberto/MiDineroIA-Backend) | Azure Functions v4, .NET 8, Entity Framework Core 8 |
+| Datos | SQL Server, Azure Blob Storage |
+| Inteligencia artificial | Claude Haiku 4.5, Azure Computer Vision (Read v3.2) |
+| Seguridad | JWT y BCrypt |
 
-To build the project run:
+## Ejecutar en local
 
-```bash
-ng build
-```
-
-This will compile your project and store the build artifacts in the `dist/` directory. By default, the production build optimizes your application for performance and speed.
-
-## Running unit tests
-
-To execute unit tests with the [Karma](https://karma-runner.github.io) test runner, use the following command:
-
-```bash
-ng test
-```
-
-## Running end-to-end tests
-
-For end-to-end (e2e) testing, run:
+Necesitas Node.js compatible con Angular 20 y el [backend](https://github.com/Nestor-Adonay-Rodriguez-Alberto/MiDineroIA-Backend) corriendo en `http://localhost:7071`.
 
 ```bash
-ng e2e
+git clone https://github.com/Nestor-Adonay-Rodriguez-Alberto/MiDineroIA-Frontend.git
+cd MiDineroIA-Frontend
+npm ci --legacy-peer-deps
+npx ng serve --configuration local
 ```
 
-Angular CLI does not come with an end-to-end testing framework by default. You can choose one that suits your needs.
+Abre `http://localhost:4200`.
 
-## Additional Resources
+> Usa siempre `--configuration local`. Sin esa opción, la app se conecta a la API publicada en Azure.
 
-For more information on using the Angular CLI, including detailed command references, visit the [Angular CLI Overview and Command Reference](https://angular.dev/tools/cli) page.
+## Estructura
+
+```text
+src/app/
+├── core/        guards, interceptors, modelos y servicios
+├── login/       inicio de sesión
+├── register/    creación de cuenta
+├── dashboard/   resumen del mes y presupuestos
+├── registrar/   chat y facturas
+└── profile/     perfil
+docs/            diagrama interactivo e imágenes de este README
+```
+
+## Autor
+
+[Nestor Rodriguez](https://github.com/Nestor-Adonay-Rodriguez-Alberto)
