@@ -1,4 +1,4 @@
-import { Component, inject, OnInit } from '@angular/core';
+import { Component, ElementRef, inject, OnInit, ViewChild } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { RouterLink } from '@angular/router';
@@ -38,6 +38,12 @@ export class DashboardComponent implements OnInit {
   // Inline edit state
   editingCategoryId: number | null = null;
   editingValue: number | null = null;
+
+  // Enfoca el campo en cuanto aparece (autofocus solo funciona al cargar la página)
+  @ViewChild('budgetInput')
+  set budgetInput(input: ElementRef<HTMLInputElement> | undefined) {
+    input?.nativeElement.focus();
+  }
 
   // Nombres de meses en español
   private monthNames = [
